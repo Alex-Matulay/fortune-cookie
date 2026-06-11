@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fortune Cookie</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥠</text></svg>">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: Georgia, 'Times New Roman', serif;
+    background: radial-gradient(ellipse at center, #8c1c2c 0%, #5e0f1c 70%, #420a13 100%);
+    overflow: hidden;
+    color: #f8e7c9;
+    text-align: center;
+  }
+
+  h1 {
+    font-size: clamp(1.6rem, 4vw, 2.6rem);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #f3cf7a;
+    text-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    margin-bottom: 0.4em;
+  }
+
+  .hint {
+    font-style: italic;
+    opacity: 0.85;
+    margin-bottom: 2.5rem;
+    transition: opacity 0.4s;
+  }
+
+  .stage {
+    position: relative;
+    width: min(420px, 90vw);
+    height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ---------- Cookie ---------- */
+  .cookie {
+    position: relative;
+    width: 240px;
+    height: 200px;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cookie:hover { transform: scale(1.06); }
+  .cookie:hover .cookie-svg { animation: wiggle 0.5s ease infinite; }
+
+  @keyframes wiggle {
+    0%, 100% { transform: rotate(0deg); }
+    25%      { transform: rotate(-3deg); }
+    75%      { transform: rotate(3deg); }
+  }
+
+  .half {
+    position: absolute;
+    top: 0;
+    width: 240px;
+    height: 200px;
+    transition: transform 0.7s cubic-bezier(0.34, 1.2, 0.64, 1), opacity 0.7s ease;
+  }
+
+  /* When cracked, halves fly apart */
+  .cracked .half-left  { transform: translateX(-120px) rotate(-35deg); }
+  .cracked .half-right { transform: translateX(120px) rotate(35deg); }
+  .cracked .cookie { cursor: default; }
+  .cracked .cookie:hover { transform: none; }
+  .cracked .cookie:hover .cookie-svg { animation: none; }
+
+  /* clip each half of the same cookie drawing */
+  .half-left  { clip-path: polygon(0 0, 52% 0, 46% 100%, 0 100%); }
+  .half-right { clip-path: polygon(52% 0, 100% 0, 100% 100%, 46% 100%); }
+
+  .crack-shake { animation: shake 0.35s ease; }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px) rotate(-2deg); }
+    40% { transform: translateX(7px) rotate(2deg); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
+  }
+
+  /* ---------- Fortune slip ---------- */
+  .fortune {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) scale(0.1) rotate(-8deg);
+    width: min(340px, 84vw);
+    background: #fdf6e3;
+    color: #3a2c1a;
+    padding: 1.4rem 1.6rem;
+    border-radius: 4px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.35s, opacity 0.5s ease 0.35s;
+  }
+  .fortune::before, .fortune::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 6px;
+    background: repeating-linear-gradient(180deg, transparent 0 6px, rgba(140,28,44,0.25) 6px 12px);
+  }
+  .fortune::before { left: 4px; }
+  .fortune::after { right: 4px; }
+
+  .cracked .fortune {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(-2deg);
+  }
+
+  .fortune-text {
+    font-size: 1.15rem;
+    line-height: 1.5;
+    font-style: italic;
+  }
+
+  .lucky-numbers {
+    margin-top: 0.9rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    color: #8c1c2c;
+    font-style: normal;
+    font-family: 'Courier New', monospace;
+  }
+
+  /* ---------- Crumbs ---------- */
+  .crumb {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 40% 60% 55% 45%;
+    background: #d9a04f;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .cracked .crumb { animation: crumb-fall 1s ease-out forwards; }
+  @keyframes crumb-fall {
+    0%   { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+    100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)); }
+  }
+
+  /* ---------- Button ---------- */
+  .again {
+    margin-top: 2.2rem;
+    padding: 0.7rem 1.8rem;
+    font-family: inherit;
+    font-size: 1rem;
+    letter-spacing: 0.06em;
+    color: #5e0f1c;
+    background: #f3cf7a;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(10px);
+    transition: opacity 0.4s ease 0.9s, transform 0.4s ease 0.9s, background 0.2s;
+  }
+  .again:hover { background: #ffe09a; }
+  .cracked-page .again {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .cracked-page .hint { opacity: 0; }
+
+  footer {
+    position: fixed;
+    bottom: 12px;
+    font-size: 0.75rem;
+    opacity: 0.5;
+    letter-spacing: 0.05em;
+  }
+</style>
+</head>
+<body>
+  <h1>Fortune Cookie</h1>
+  <p class="hint">Click the cookie to reveal your fortune</p>
+
+  <div class="stage" id="stage">
+    <div class="cookie" id="cookie" role="button" tabindex="0" aria-label="Open the fortune cookie">
+      <div class="half half-left">
+        <svg class="cookie-svg" viewBox="0 0 240 200" width="240" height="200" aria-hidden="true">
+          <defs>
+            <radialGradient id="cg1" cx="40%" cy="35%" r="80%">
+              <stop offset="0%" stop-color="#f0c070"/>
+              <stop offset="60%" stop-color="#d9a04f"/>
+              <stop offset="100%" stop-color="#b97d35"/>
+            </radialGradient>
+          </defs>
+          <path d="M120 30 C60 30 20 75 22 115 C23 140 45 142 60 132 C72 124 80 126 88 138 C98 153 112 168 120 168 C128 168 142 153 152 138 C160 126 168 124 180 132 C195 142 217 140 218 115 C220 75 180 30 120 30 Z" fill="url(#cg1)" stroke="#9c6628" stroke-width="3"/>
+          <path d="M120 38 C90 40 60 60 50 90" fill="none" stroke="#b97d35" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+          <path d="M120 168 C116 150 116 120 120 95" fill="none" stroke="#9c6628" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+        </svg>
+      </div>
+      <div class="half half-right">
+        <svg class="cookie-svg" viewBox="0 0 240 200" width="240" height="200" aria-hidden="true">
+          <defs>
+            <radialGradient id="cg2" cx="40%" cy="35%" r="80%">
+              <stop offset="0%" stop-color="#f0c070"/>
+              <stop offset="60%" stop-color="#d9a04f"/>
+              <stop offset="100%" stop-color="#b97d35"/>
+            </radialGradient>
+          </defs>
+          <path d="M120 30 C60 30 20 75 22 115 C23 140 45 142 60 132 C72 124 80 126 88 138 C98 153 112 168 120 168 C128 168 142 153 152 138 C160 126 168 124 180 132 C195 142 217 140 218 115 C220 75 180 30 120 30 Z" fill="url(#cg2)" stroke="#9c6628" stroke-width="3"/>
+          <path d="M120 38 C150 40 180 60 190 90" fill="none" stroke="#b97d35" stroke-width="4" stroke-linecap="round" opacity="0.6"/>
+          <path d="M120 168 C124 150 124 120 120 95" fill="none" stroke="#9c6628" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="fortune" id="fortune" aria-live="polite">
+      <p class="fortune-text" id="fortune-text"></p>
+      <p class="lucky-numbers" id="lucky-numbers"></p>
+    </div>
+  </div>
+
+  <button class="again" id="again">Crack another cookie</button>
+
+  <footer>🥠 May fortune favor you</footer>
+
+<script>
+  const FORTUNES = [
+    "A beautiful, smart, and loving person will be coming into your life.",
+    "Your hard work is about to pay off. Remember, dreams are the seeds of reality.",
+    "An unexpected opportunity will knock — be ready to open the door.",
+    "The greatest risk is not taking one.",
+    "You will find a thing. It may be important.",
+    "A smile is your passport into the hearts of others.",
+    "Patience is bitter, but its fruit is sweet.",
+    "Adventure awaits you on your next journey.",
+    "Good news will come to you by mail... or perhaps by email.",
+    "Your talents will be recognized and suitably rewarded.",
+    "The fortune you seek is in another cookie.",
+    "A friend asks only for your time, not your money.",
+    "You will soon be surrounded by good friends and laughter.",
+    "Land is always on the mind of a flying bird.",
+    "Do not be afraid of competition — be afraid of standing still.",
+    "Now is the time to try something new.",
+    "A quiet evening with friends is the best tonic for a long day.",
+    "Your creativity will shine when you least expect it.",
+    "He who throws dirt is losing ground.",
+    "Today it's up to you to create the peacefulness you long for.",
+    "Believe it can be done — that is half the battle.",
+    "The wise man is the one who makes you think he is dumb.",
+    "Soon, a visitor shall delight you.",
+    "Every flower blooms in its own time. Yours is coming.",
+    "If you want the rainbow, you must put up with the rain.",
+    "Small steps every day lead to big destinations.",
+    "Someone is thinking of you right now — and smiling.",
+    "Fortune favors the brave... and those who eat dessert first.",
+    "Your future is created by what you do today, not tomorrow.",
+    "Happiness is not a destination, it is a way of travel."
+  ];
+
+  const cookie = document.getElementById('cookie');
+  const stage = document.getElementById('stage');
+  const fortuneText = document.getElementById('fortune-text');
+  const luckyNumbers = document.getElementById('lucky-numbers');
+  const againBtn = document.getElementById('again');
+  let lastIndex = -1;
+  let opened = false;
+
+  function pickFortune() {
+    let i;
+    do { i = Math.floor(Math.random() * FORTUNES.length); } while (i === lastIndex && FORTUNES.length > 1);
+    lastIndex = i;
+    return FORTUNES[i];
+  }
+
+  function pickLuckyNumbers() {
+    const nums = new Set();
+    while (nums.size < 6) nums.add(Math.floor(Math.random() * 69) + 1);
+    return [...nums].sort((a, b) => a - b).join(' · ');
+  }
+
+  function spawnCrumbs() {
+    for (let n = 0; n < 14; n++) {
+      const c = document.createElement('div');
+      c.className = 'crumb';
+      const angle = Math.random() * Math.PI * 2;
+      const dist = 60 + Math.random() * 110;
+      c.style.setProperty('--dx', Math.cos(angle) * dist + 'px');
+      c.style.setProperty('--dy', (Math.abs(Math.sin(angle)) * dist + 40) + 'px');
+      c.style.setProperty('--rot', (Math.random() * 540 - 270) + 'deg');
+      const size = 4 + Math.random() * 8;
+      c.style.width = size + 'px';
+      c.style.height = size + 'px';
+      c.style.animationDelay = (Math.random() * 0.12) + 's';
+      stage.appendChild(c);
+      setTimeout(() => c.remove(), 1600);
+    }
+  }
+
+  function crack() {
+    if (opened) return;
+    opened = true;
+    fortuneText.textContent = '"' + pickFortune() + '"';
+    luckyNumbers.textContent = 'Lucky numbers: ' + pickLuckyNumbers();
+
+    cookie.classList.add('crack-shake');
+    setTimeout(() => {
+      cookie.classList.remove('crack-shake');
+      stage.classList.add('cracked');
+      document.body.classList.add('cracked-page');
+      spawnCrumbs();
+    }, 320);
+  }
+
+  function reset() {
+    opened = false;
+    stage.classList.remove('cracked');
+    document.body.classList.remove('cracked-page');
+  }
+
+  cookie.addEventListener('click', crack);
+  cookie.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); crack(); }
+  });
+  againBtn.addEventListener('click', reset);
+</script>
+</body>
+</html>
