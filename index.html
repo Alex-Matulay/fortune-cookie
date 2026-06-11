@@ -129,15 +129,6 @@
     font-style: italic;
   }
 
-  .lucky-numbers {
-    margin-top: 0.9rem;
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
-    color: #8c1c2c;
-    font-style: normal;
-    font-family: 'Courier New', monospace;
-  }
-
   /* ---------- Crumbs ---------- */
   .crumb {
     position: absolute;
@@ -229,7 +220,6 @@
 
     <div class="fortune" id="fortune" aria-live="polite">
       <p class="fortune-text" id="fortune-text"></p>
-      <p class="lucky-numbers" id="lucky-numbers"></p>
     </div>
   </div>
 
@@ -268,13 +258,60 @@
     "Someone is thinking of you right now — and smiling.",
     "Fortune favors the brave... and those who eat dessert first.",
     "Your future is created by what you do today, not tomorrow.",
-    "Happiness is not a destination, it is a way of travel."
+    "Happiness is not a destination, it is a way of travel.",
+    "A journey of a thousand miles begins with a single step.",
+    "The best time to plant a tree was twenty years ago. The second best time is now.",
+    "Your kindness will lead you to unexpected places.",
+    "An old friend will reappear with good news.",
+    "Courage is not the absence of fear, but the mastery of it.",
+    "You are braver than you believe, stronger than you seem, and smarter than you think.",
+    "The early bird gets the worm, but the second mouse gets the cheese.",
+    "A closed mouth gathers no feet.",
+    "You will laugh at something today that you cried about yesterday.",
+    "Great things never came from comfort zones.",
+    "Listen to everyone, but follow your own heart.",
+    "The harder you work, the luckier you become.",
+    "A pleasant surprise is waiting for you around the corner.",
+    "Don't count the days — make the days count.",
+    "Your ability to juggle many tasks will take you far.",
+    "What you water grows. Choose your garden wisely.",
+    "It is better to be alone than in bad company.",
+    "A new perspective will come with the new year.",
+    "Trust your intuition — it knows things your mind hasn't figured out yet.",
+    "The person who moves a mountain begins by carrying small stones.",
+    "You will travel to many exotic places in your lifetime.",
+    "Help! I'm being held prisoner in a fortune cookie factory.",
+    "Wisdom is knowing what to do next; virtue is doing it.",
+    "Don't wait for the storm to pass — learn to dance in the rain.",
+    "Your smile will be your umbrella today.",
+    "An apple a day keeps the doctor away, but a fortune cookie brings better advice.",
+    "The cure for boredom is curiosity. There is no cure for curiosity.",
+    "You will be hungry again in one hour.",
+    "Doubt kills more dreams than failure ever will.",
+    "Generosity will repay itself sooner than you imagine.",
+    "Tomorrow morning, take a moment to watch the sunrise.",
+    "Your shoes will make you happy today.",
+    "Forget injuries; never forget kindnesses.",
+    "The one who asks a question is a fool for a minute. The one who never asks is a fool forever.",
+    "Something wonderful is about to happen — keep your eyes open.",
+    "Hard words break no bones, but kind words mend hearts.",
+    "Luck is what happens when preparation meets opportunity.",
+    "You already know the answer. Trust yourself.",
+    "A ship in harbor is safe, but that is not what ships are built for.",
+    "Be the change you wish to see in the world.",
+    "Your patience will be rewarded sooner than you expect.",
+    "Worry is interest paid on a debt you may not owe.",
+    "If you speak honestly, everything will turn out well.",
+    "The simplest answer is usually the kindest one.",
+    "Today is a good day to try something you've been putting off.",
+    "Music will play an important role in your life this week.",
+    "You are the architect of your own fortune.",
+    "Never give up — the beginning is always the hardest part."
   ];
 
   const cookie = document.getElementById('cookie');
   const stage = document.getElementById('stage');
   const fortuneText = document.getElementById('fortune-text');
-  const luckyNumbers = document.getElementById('lucky-numbers');
   const againBtn = document.getElementById('again');
   let lastIndex = -1;
   let opened = false;
@@ -284,12 +321,6 @@
     do { i = Math.floor(Math.random() * FORTUNES.length); } while (i === lastIndex && FORTUNES.length > 1);
     lastIndex = i;
     return FORTUNES[i];
-  }
-
-  function pickLuckyNumbers() {
-    const nums = new Set();
-    while (nums.size < 6) nums.add(Math.floor(Math.random() * 69) + 1);
-    return [...nums].sort((a, b) => a - b).join(' · ');
   }
 
   function spawnCrumbs() {
@@ -314,7 +345,6 @@
     if (opened) return;
     opened = true;
     fortuneText.textContent = '"' + pickFortune() + '"';
-    luckyNumbers.textContent = 'Lucky numbers: ' + pickLuckyNumbers();
 
     cookie.classList.add('crack-shake');
     setTimeout(() => {
